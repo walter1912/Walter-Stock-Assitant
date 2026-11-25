@@ -44,6 +44,20 @@ describe("Task page: every task in the fixture", () => {
     expectNoCrash();
   });
 
+  it("new product that sells shows the estimate caveat", async () => {
+    await renderPage(TaskPage, "/app/task/6", "task/:id", appData(), taskLoader);
+    screen.getByText("New product, estimate may change.");
+    expect(Array.from(document.querySelectorAll('s-badge[tone="info"]')).map((b) => b.textContent)).toContain("New product");
+    expectNoCrash();
+  });
+
+  it("new product with no sales says so instead of 'Not selling'", async () => {
+    await renderPage(TaskPage, "/app/task/5", "task/:id", appData(), taskLoader);
+    expect(screen.getAllByText(/New, no sales yet/).length).toBeGreaterThanOrEqual(2);
+    expect(screen.queryByText("New product, estimate may change.")).toBeNull();
+    expectNoCrash();
+  });
+
   it("unknown id shows 'Task not found' instead of an error", async () => {
     await renderPage(TaskPage, "/app/task/999999", "task/:id", appData(), taskLoader);
     expect(heading("s-banner")).toBe("This task is no longer in your inbox");
@@ -56,6 +70,14 @@ describe("Inbox", () => {
     await renderPage(InboxPage, "/app", "", appData({ simpleMode }));
     expect(await touchEveryField("snow")).toBeGreaterThanOrEqual(4);
     await clickEveryButton();
+    expectNoCrash();
+  });
+
+  it("new products show a New badge and 'New, no sales yet'", async () => {
+    await renderPage(InboxPage, "/app", "", appData());
+    const badges = Array.from(document.querySelectorAll("s-badge")).filter((b) => b.textContent === "New product" && b.getAttribute("tone") === "info");
+    expect(badges.length).toBe(2);
+    expect(screen.getAllByText("New, no sales yet").length).toBeGreaterThanOrEqual(1);
     expectNoCrash();
   });
 

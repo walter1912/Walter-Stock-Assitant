@@ -145,7 +145,8 @@ export default function SettingsPage() {
         <s-stack direction="block" gap="small-200">
           <s-paragraph>
             Sales per day comes from the units sold in the last 30 days, divided
-            by 30.
+            by 30. Products created less than 30 days ago are divided by the
+            days since they were created instead.
           </s-paragraph>
           <s-paragraph>
             Days left is your stock on hand divided by sales per day.

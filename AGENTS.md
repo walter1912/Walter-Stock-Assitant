@@ -52,6 +52,7 @@ Routes: `/app` inbox, `/app/task/:id` (numeric variant id), `/app/weekly-review`
 1. Page **active products only**: `products(query: "status:active")`. Draft/archived are ignored.
 2. Keep variants whose `inventoryQuantity <= threshold` (default 10).
 3. Page recent orders (last 30 days) and sum line-item qty per variant id → velocity.
+4. Product `createdAt` shortens the window for new products (see below). `vendor` is fetched for the upcoming per-vendor lead time.
 
 **Do not** search `productVariants` with `product_status:ACTIVE,DRAFT`. That query returns empty rows even when inventory search works. Confirmed against the catalog.
 
@@ -62,10 +63,13 @@ Caps: 5 × 50 products, 100 variants per product, 10 × 50 orders. Set `truncate
 All in [`shared/utils/forecast.ts`](./shared/utils/forecast.ts):
 
 ```
-velocity       = unitsSoldIn30d / 30
+windowDays     = clamp(days since product createdAt, 1, 30)
+velocity       = unitsSoldInWindow / windowDays
 daysToStockout = inventory / velocity          # null if no sales
 reorderQty     = ceil(velocity * (lead + safety) - inventory)
 ```
+
+`isNew` = product younger than 7 days → "New product" badge, "New, no sales yet", "New product, estimate may change".
 
 Risk: out of stock or <7d critical; 7–14 high; 14–30 medium; >30 low; no sales → none (never “urgent”).
 

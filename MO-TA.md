@@ -48,7 +48,8 @@ App Home là **iframe** (React Router / Remix + Polaris web components). Node se
 Công thức (trong `shared/utils/forecast.ts`):
 
 ```
-tốc độ bán     = số bán 30 ngày / 30
+số ngày cửa sổ = clamp(số ngày từ khi tạo sản phẩm, 1, 30)
+tốc độ bán     = số bán 30 ngày / số ngày cửa sổ   (SP tạo < 7 ngày: badge "New product")
 số ngày còn    = tồn / tốc độ bán          (không bán thì không ước lượng)
 gợi ý nhập     = ceil(tốc độ × (lead + buffer) − tồn)
 ```

@@ -81,7 +81,8 @@ Pages:
 Plain arithmetic in [`shared/utils/forecast.ts`](./shared/utils/forecast.ts):
 
 ```
-velocity       = units sold in the last 30 days / 30
+windowDays     = clamp(days since the product was created, 1, 30)
+velocity       = units sold in the last 30 days / windowDays
 daysToStockout = stock on hand / velocity
 reorderQty     = max(0, velocity * (leadTime + safetyDays) - stock on hand)
 ```

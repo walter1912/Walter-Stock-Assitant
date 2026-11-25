@@ -32,13 +32,22 @@ export default function Help() {
       <h3>How is “Runs out in” calculated?</h3>
       <p>
         Units sold in the last 30 days are divided by 30 to get sales per day.
-        Stock on hand is then divided by sales per day.
+        For a product created less than 30 days ago, units sold are divided by
+        the days since it was created instead. Stock on hand is then divided by
+        sales per day.
       </p>
 
       <h3>Why does an item say “Not selling” or “No sales yet”?</h3>
       <p>
         The variant had no sales in the last 30 days, so the app cannot
         estimate when it will run out or how many to order.
+      </p>
+
+      <h3>Why does a product have a “New product” badge?</h3>
+      <p>
+        The product was created less than 7 days ago. Its sales per day is based
+        on only a few days, so the estimate may change quickly. If it has not
+        sold yet, it shows “New, no sales yet” instead of an estimate.
       </p>
 
       <h3>How is the suggested order quantity worked out?</h3>

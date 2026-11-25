@@ -3,6 +3,7 @@ import {
   forecast,
   riskRank,
   velocityWindowStart,
+  windowDaysFor,
   type Forecast,
   type RiskLevel,
 } from "../utils/forecast";
@@ -38,6 +39,8 @@ export interface StockTask {
   productTitle: string;
   /** Shopify product status: ACTIVE, DRAFT, or ARCHIVED. */
   productStatus: string;
+  /** Product creation time (ISO), used to shorten the sales window for new products. */
+  productCreatedAt: string | null;
   displayTitle: string;
   sku: string;
   price: number;
@@ -80,6 +83,8 @@ const ACTIVE_PRODUCTS_QUERY = `#graphql
         id
         title
         status
+        vendor
+        createdAt
         variants(first: 100) {
           pageInfo {
             hasNextPage
@@ -213,6 +218,7 @@ async function fetchSoldQuantities(adminQuery: AdminQueryFn): Promise<{
 export async function loadInbox(
   settings: Settings,
   adminQuery: AdminQueryFn = defaultAdminQuery,
+  now = new Date(),
 ): Promise<Inbox> {
   const { sold, truncated: truncatedOrders } = await fetchSoldQuantities(adminQuery);
   const threshold = Math.max(0, Math.floor(settings.threshold));
@@ -242,7 +248,7 @@ export async function loadInbox(
       for (const variant of product.variants?.nodes ?? []) {
         const inventory = variant.inventoryQuantity ?? 0;
         if (inventory > threshold) continue;
-        tasks.push(toTask(variant, product, sold, settings));
+        tasks.push(toTask(variant, product, sold, settings, now));
       }
     }
 
@@ -256,9 +262,10 @@ export async function loadInbox(
 
 function toTask(
   variant: any,
-  product: { id?: string; title?: string; status?: string },
+  product: { id?: string; title?: string; status?: string; createdAt?: string | null },
   sold: Map<string, number>,
   settings: Settings,
+  now: Date,
 ): StockTask {
   const fields = metafieldMap(variant.metafields?.nodes);
   const inventory = variant.inventoryQuantity ?? 0;
@@ -273,6 +280,7 @@ function toTask(
     productId: product.id ?? "",
     productTitle,
     productStatus: product.status ?? "ACTIVE",
+    productCreatedAt: product.createdAt ?? null,
     displayTitle:
       variantTitle && variantTitle !== "Default Title"
         ? `${productTitle} - ${variantTitle}`
@@ -289,6 +297,7 @@ function toTask(
     forecast: forecast({
       inventory,
       unitsSoldInWindow: sold.get(variant.id) ?? 0,
+      windowDays: windowDaysFor(product.createdAt, now),
       leadTimeDays: settings.leadTimeDays,
       safetyDays: settings.safetyDays,
       price,

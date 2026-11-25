@@ -24,6 +24,7 @@ import {
   RISK_LABELS,
   RISK_TONES,
   formatDaysLeft,
+  riskLabel,
   type RiskLevel,
 } from "../../shared/utils/forecast";
 import { gidToId } from "../../shared/utils/gid";
@@ -167,7 +168,7 @@ export default function InboxPage() {
                   {task.displayTitle}
                 </s-link>
                 <s-text color="subdued">
-                  {formatDaysLeft(task.forecast.daysToStockout)}
+                  {formatDaysLeft(task.forecast.daysToStockout, task.forecast.isNew)}
                 </s-text>
               </s-stack>
             ))}
@@ -307,9 +308,12 @@ export default function InboxPage() {
                 <s-table-row key={task.variantId}>
                   <s-table-cell>
                     <s-stack direction="block">
-                      <s-link href={`/app/task/${gidToId(task.variantId)}`}>
-                        {task.displayTitle}
-                      </s-link>
+                      <s-stack direction="inline" gap="small-200" alignItems="center">
+                        <s-link href={`/app/task/${gidToId(task.variantId)}`}>
+                          {task.displayTitle}
+                        </s-link>
+                        {task.forecast.isNew && <s-badge tone="info">New product</s-badge>}
+                      </s-stack>
                       {task.sku && (
                         <s-text color="subdued">{task.sku}</s-text>
                       )}
@@ -321,7 +325,7 @@ export default function InboxPage() {
                     </s-stack>
                   </s-table-cell>
                   <s-table-cell>
-                    {formatDaysLeft(task.forecast.daysToStockout)}
+                    {formatDaysLeft(task.forecast.daysToStockout, task.forecast.isNew)}
                   </s-table-cell>
                   <s-table-cell>
                     {task.forecast.reorderQty > 0
@@ -331,7 +335,7 @@ export default function InboxPage() {
                   {!simple && (
                     <s-table-cell>
                       <s-badge tone={RISK_TONES[task.forecast.risk]}>
-                        {RISK_LABELS[task.forecast.risk]}
+                        {riskLabel(task.forecast)}
                       </s-badge>
                     </s-table-cell>
                   )}

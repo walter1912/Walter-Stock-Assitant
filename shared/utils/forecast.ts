@@ -8,14 +8,23 @@
 
 export const VELOCITY_WINDOW_DAYS = 30;
 
+/** Products younger than this get a "New" badge and a softer estimate label. */
+export const NEW_PRODUCT_DAYS = 7;
+
 /** Ordered from most to least urgent. */
 export type RiskLevel = "critical" | "high" | "medium" | "low" | "none";
 
 export interface ForecastInput {
   /** Available units across all locations. */
   inventory: number;
-  /** Units sold over the last VELOCITY_WINDOW_DAYS days. */
+  /** Units sold over the last `windowDays` days. */
   unitsSoldInWindow: number;
+  /**
+   * Days the sales count covers. Defaults to VELOCITY_WINDOW_DAYS; shorter for
+   * products created inside the window, so a new product is not diluted by
+   * days it did not exist. Below NEW_PRODUCT_DAYS the forecast is marked new.
+   */
+  windowDays?: number;
   /** Days between placing an order and receiving it. */
   leadTimeDays: number;
   /** Extra days of stock to keep as a buffer. */
@@ -36,6 +45,8 @@ export interface Forecast {
   coverDaysAfterReorder: number | null;
   /** Revenue per day at risk if this variant sells out. */
   dailyRevenueAtRisk: number;
+  /** Product is younger than NEW_PRODUCT_DAYS, so the estimate may swing. */
+  isNew: boolean;
 }
 
 const RISK_ORDER: RiskLevel[] = ["critical", "high", "medium", "low", "none"];
@@ -51,6 +62,22 @@ export const RISK_LABELS: Record<RiskLevel, string> = {
   low: "Over 30 days",
   none: "No sales yet",
 };
+
+export const NEW_NO_SALES_LABEL = "New, no sales yet";
+export const NEW_ESTIMATE_LABEL = "New product, estimate may change";
+
+/** Risk badge text; a new product with no sales reads "New, no sales yet". */
+export function riskLabel(f: Pick<Forecast, "risk" | "isNew">): string {
+  return f.risk === "none" && f.isNew ? NEW_NO_SALES_LABEL : RISK_LABELS[f.risk];
+}
+
+/** Sales window in days for a product created at `createdAt`: clamp(age, 1, 30). */
+export function windowDaysFor(createdAt: string | null | undefined, now = new Date()): number {
+  const created = createdAt ? Date.parse(createdAt) : Number.NaN;
+  if (Number.isNaN(created)) return VELOCITY_WINDOW_DAYS;
+  const ageDays = (now.getTime() - created) / 86_400_000;
+  return Math.min(VELOCITY_WINDOW_DAYS, Math.max(1, ageDays));
+}
 
 /** Polaris badge tones, so the inbox reads as a traffic light. */
 export const RISK_TONES = {
@@ -73,11 +100,16 @@ function classifyRisk(inventory: number, daysToStockout: number | null): RiskLev
 export function forecast({
   inventory,
   unitsSoldInWindow,
+  windowDays = VELOCITY_WINDOW_DAYS,
   leadTimeDays,
   safetyDays,
   price,
 }: ForecastInput): Forecast {
-  const velocity = Math.max(0, unitsSoldInWindow) / VELOCITY_WINDOW_DAYS;
+  const days = Math.min(
+    VELOCITY_WINDOW_DAYS,
+    Math.max(1, Number.isFinite(windowDays) ? windowDays : VELOCITY_WINDOW_DAYS),
+  );
+  const velocity = Math.max(0, unitsSoldInWindow) / days;
   const safeInventory = Math.max(0, inventory);
 
   const daysToStockout = velocity > 0 ? safeInventory / velocity : null;
@@ -96,18 +128,19 @@ export function forecast({
     reorderQty,
     coverDaysAfterReorder,
     dailyRevenueAtRisk: velocity * Math.max(0, price),
+    isNew: days < NEW_PRODUCT_DAYS,
   };
 }
 
 /** "Sells about 1.4/day" instead of "velocity: 1.3997". */
-export function formatVelocity(velocity: number): string {
-  if (velocity <= 0) return "No sales in the last 30 days";
+export function formatVelocity(velocity: number, isNew = false): string {
+  if (velocity <= 0) return isNew ? NEW_NO_SALES_LABEL : "No sales in the last 30 days";
   if (velocity < 0.1) return "Sells less than 0.1/day";
   return `Sells about ${velocity.toFixed(1)}/day`;
 }
 
-export function formatDaysLeft(daysToStockout: number | null): string {
-  if (daysToStockout === null) return "Not selling";
+export function formatDaysLeft(daysToStockout: number | null, isNew = false): string {
+  if (daysToStockout === null) return isNew ? NEW_NO_SALES_LABEL : "Not selling";
   if (daysToStockout < 1) return "Out of stock today";
   return `About ${Math.floor(daysToStockout)} days left`;
 }

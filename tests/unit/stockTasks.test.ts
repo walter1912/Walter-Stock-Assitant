@@ -46,6 +46,33 @@ describe("loadInbox", () => {
     expect(task.displayTitle).toBe("Wax - Blue");
   });
 
+  it("uses product createdAt to shorten the sales window for new products", async () => {
+    const now = new Date("2026-11-25T00:00:00Z");
+    const sale = (id: string, quantity: number) => ({ cancelledAt: null, lineItems: { nodes: [{ quantity, variant: { id: `gid://shopify/ProductVariant/${id}` } }] } });
+    const admin = fakeAdmin(
+      [
+        { id: "p1", title: "New", status: "ACTIVE", vendor: "Acme", createdAt: "2026-11-20T00:00:00Z", variants: { pageInfo: { hasNextPage: false }, nodes: [variant("new", 5)] } },
+        { id: "p2", title: "Old", status: "ACTIVE", vendor: "Acme", createdAt: "2024-01-01T00:00:00Z", variants: { pageInfo: { hasNextPage: false }, nodes: [variant("old", 5)] } },
+      ],
+      [sale("new", 10), sale("old", 30)],
+    );
+    const tasks = (await loadInbox(DEFAULT_SETTINGS, admin, now)).tasks;
+    const bySku = Object.fromEntries(tasks.map((t) => [t.sku, t]));
+    expect(bySku.new.forecast.velocity).toBe(2); // 10 sold / 5 days
+    expect(bySku.new.forecast.isNew).toBe(true);
+    expect(bySku.new.productCreatedAt).toBe("2026-11-20T00:00:00Z");
+    expect(bySku.old.forecast.velocity).toBe(1); // 30 sold / 30 days
+    expect(bySku.old.forecast.isNew).toBe(false);
+  });
+
+  it("asks the products query for vendor and createdAt", async () => {
+    const admin = fakeAdmin([]);
+    await loadInbox(DEFAULT_SETTINGS, admin);
+    const productQuery = (admin.mock.calls as any[]).find((c) => c[0].includes("ActiveProductsForInbox"))[0];
+    expect(productQuery).toMatch(/\bvendor\b/);
+    expect(productQuery).toMatch(/\bcreatedAt\b/);
+  });
+
   it("handles an empty store", async () => {
     const inbox = await loadInbox(DEFAULT_SETTINGS, fakeAdmin([]));
     expect(inbox.tasks).toEqual([]);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { forecast, formatDaysLeft, formatReorder, formatVelocity } from "../../shared/utils/forecast";
+import { forecast, formatDaysLeft, formatReorder, formatVelocity, riskLabel, windowDaysFor } from "../../shared/utils/forecast";
 import { gidToId, productAdminUrl, variantGid } from "../../shared/utils/gid";
 
 const base = { leadTimeDays: 7, safetyDays: 7, price: 10 };
@@ -30,6 +30,48 @@ describe("forecast", () => {
     const f = forecast({ ...base, inventory: -3, unitsSoldInWindow: 30 });
     expect(f.daysToStockout).toBe(0);
     expect(f.reorderQty).toBeGreaterThanOrEqual(0);
+  });
+});
+
+describe("new products (A2)", () => {
+  it("defaults to a 30 day window and is not new", () => {
+    const f = forecast({ ...base, inventory: 10, unitsSoldInWindow: 60 });
+    expect(f.velocity).toBe(2);
+    expect(f.isNew).toBe(false);
+  });
+  it("divides by the product's age, not 30", () => {
+    const f = forecast({ ...base, inventory: 10, unitsSoldInWindow: 10, windowDays: 5 });
+    expect(f.velocity).toBe(2);
+    expect(f.daysToStockout).toBe(5);
+    expect(f.isNew).toBe(true);
+  });
+  it("is new only under 7 days", () => {
+    expect(forecast({ ...base, inventory: 1, unitsSoldInWindow: 1, windowDays: 6.9 }).isNew).toBe(true);
+    expect(forecast({ ...base, inventory: 1, unitsSoldInWindow: 1, windowDays: 7 }).isNew).toBe(false);
+  });
+  it.each([[0, 1], [-5, 1], [0.5, 1], [100, 30], [Number.NaN, 30]])("windowDays %s is clamped to %s", (windowDays, used) => {
+    const f = forecast({ ...base, inventory: 10, unitsSoldInWindow: 30, windowDays });
+    expect(f.velocity).toBeCloseTo(30 / used);
+  });
+  it("windowDaysFor clamps the product age to 1..30", () => {
+    const now = new Date("2026-11-25T12:00:00Z");
+    expect(windowDaysFor("2026-11-22T12:00:00Z", now)).toBe(3);
+    expect(windowDaysFor("2026-11-25T06:00:00Z", now)).toBe(1);
+    expect(windowDaysFor("2026-12-01T00:00:00Z", now)).toBe(1); // clock skew
+    expect(windowDaysFor("2025-01-01T00:00:00Z", now)).toBe(30);
+    expect(windowDaysFor(null, now)).toBe(30);
+    expect(windowDaysFor("not a date", now)).toBe(30);
+  });
+  it("labels a new product with no sales", () => {
+    const f = forecast({ ...base, inventory: 5, unitsSoldInWindow: 0, windowDays: 2 });
+    expect(riskLabel(f)).toBe("New, no sales yet");
+    expect(formatVelocity(f.velocity, f.isNew)).toBe("New, no sales yet");
+    expect(formatDaysLeft(f.daysToStockout, f.isNew)).toBe("New, no sales yet");
+    expect(f.risk).toBe("none");
+  });
+  it("old products keep the old labels", () => {
+    const f = forecast({ ...base, inventory: 5, unitsSoldInWindow: 0 });
+    expect(riskLabel(f)).toBe("No sales yet");
   });
 });
 

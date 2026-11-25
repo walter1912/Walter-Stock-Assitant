@@ -1,10 +1,10 @@
 import {fetchSettings} from '../../../shared/models/settings';
 import {loadInbox, topRevenueAtRisk} from '../../../shared/models/stockTasks';
 import {
-  RISK_LABELS,
   formatDaysLeft,
   formatReorder,
   formatVelocity,
+  riskLabel,
 } from '../../../shared/utils/forecast';
 import {gidToId} from '../../../shared/utils/gid';
 
@@ -25,9 +25,9 @@ function toResourceLink(task) {
       owner: task.owner,
       note: task.note,
       inventory: task.inventory,
-      urgency: RISK_LABELS[task.forecast.risk],
-      sales_summary: formatVelocity(task.forecast.velocity),
-      days_left: formatDaysLeft(task.forecast.daysToStockout),
+      urgency: riskLabel(task.forecast),
+      sales_summary: formatVelocity(task.forecast.velocity, task.forecast.isNew),
+      days_left: formatDaysLeft(task.forecast.daysToStockout, task.forecast.isNew),
       reorder_summary: formatReorder(task.forecast),
       suggested_reorder_quantity: task.forecast.reorderQty,
     },

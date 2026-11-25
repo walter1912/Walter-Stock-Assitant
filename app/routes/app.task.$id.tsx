@@ -17,11 +17,12 @@ import {
   type TaskStatus,
 } from "../../shared/models/stockTasks";
 import {
-  RISK_LABELS,
+  NEW_ESTIMATE_LABEL,
   RISK_TONES,
   formatDaysLeft,
   formatReorder,
   formatVelocity,
+  riskLabel,
 } from "../../shared/utils/forecast";
 import { gidToId, productAdminUrl } from "../../shared/utils/gid";
 import { authenticatedQuery, type AppData } from "../inbox.server";
@@ -137,15 +138,19 @@ export default function TaskPage() {
         <s-stack direction="block" gap="small-200">
           <s-stack direction="inline" gap="small" alignItems="center">
             <s-badge tone={RISK_TONES[forecast.risk]}>
-              {RISK_LABELS[forecast.risk]}
+              {riskLabel(forecast)}
             </s-badge>
             <s-badge tone={STATUS_TONES[task.status]}>
               {STATUS_LABELS[task.status]}
             </s-badge>
+            {forecast.isNew && <s-badge tone="info">New product</s-badge>}
           </s-stack>
           <s-paragraph>{task.inventory} in stock right now.</s-paragraph>
-          <s-paragraph>{formatVelocity(forecast.velocity)}.</s-paragraph>
-          <s-paragraph>{formatDaysLeft(forecast.daysToStockout)}.</s-paragraph>
+          <s-paragraph>{formatVelocity(forecast.velocity, forecast.isNew)}.</s-paragraph>
+          <s-paragraph>{formatDaysLeft(forecast.daysToStockout, forecast.isNew)}.</s-paragraph>
+          {forecast.isNew && forecast.velocity > 0 && (
+            <s-text color="subdued">{NEW_ESTIMATE_LABEL}.</s-text>
+          )}
           <s-paragraph>{formatReorder(forecast)}.</s-paragraph>
           {task.sku && <s-text color="subdued">SKU {task.sku}</s-text>}
           {task.productId && (

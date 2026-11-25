@@ -3,7 +3,7 @@ import { useRouteLoaderData } from "react-router";
 
 import { weeklyReview } from "../../shared/models/stockTasks";
 import {
-  RISK_LABELS,
+  riskLabel,
   RISK_TONES,
   formatDaysLeft,
 } from "../../shared/utils/forecast";
@@ -54,13 +54,13 @@ export default function WeeklyReviewPage() {
                 alignItems="center"
               >
                 <s-badge tone={RISK_TONES[task.forecast.risk]}>
-                  {RISK_LABELS[task.forecast.risk]}
+                  {riskLabel(task.forecast)}
                 </s-badge>
                 <s-link href={`/app/task/${gidToId(task.variantId)}`}>
                   {task.displayTitle}
                 </s-link>
                 <s-text color="subdued">
-                  {formatDaysLeft(task.forecast.daysToStockout)}
+                  {formatDaysLeft(task.forecast.daysToStockout, task.forecast.isNew)}
                 </s-text>
               </s-stack>
             ))}
