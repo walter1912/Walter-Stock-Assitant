@@ -9,6 +9,8 @@ export function makeTask(
   const inventory = rest.inventory ?? 5;
   const unitsSoldInWindow = rest.unitsSoldInWindow ?? 0;
   const price = rest.price ?? 10;
+  const leadTimeDays = rest.leadTimeDays ?? 7;
+  const safetyDays = rest.safetyDays ?? 7;
   return {
     variantId: `gid://shopify/ProductVariant/${id}`,
     variantTitle: "Default Title",
@@ -16,6 +18,10 @@ export function makeTask(
     productTitle: `Product ${id}`,
     productStatus: "ACTIVE",
     productCreatedAt: null,
+    vendor: "",
+    leadTimeDays,
+    safetyDays,
+    leadTimeSource: "default",
     displayTitle: `Product ${id}`,
     sku: `SKU-${id}`,
     price,
@@ -26,7 +32,7 @@ export function makeTask(
     note: "",
     reviewedAt: null,
     owner: "",
-    forecast: forecast({ inventory, unitsSoldInWindow, windowDays, leadTimeDays: 7, safetyDays: 7, price }),
+    forecast: forecast({ inventory, unitsSoldInWindow, windowDays, leadTimeDays, safetyDays, price }),
     ...rest,
   };
 }
@@ -35,8 +41,8 @@ export function makeTask(
 export const TASKS: StockTask[] = [
   makeTask({ id: "1", displayTitle: "Gift Card - $25", inventory: 0 }),
   makeTask({ id: "2", displayTitle: "The Inventory Not Tracked Snowboard", tracked: false, inventory: 0 }),
-  makeTask({ id: "3", displayTitle: "Selling Snowboard", inventory: 4, unitsSoldInWindow: 60, owner: "Mai", note: "Call supplier" }),
-  makeTask({ id: "4", displayTitle: "Slow Wax", inventory: 10, unitsSoldInWindow: 3, status: "ordered", reviewedAt: new Date().toISOString() }),
+  makeTask({ id: "3", displayTitle: "Selling Snowboard", inventory: 4, unitsSoldInWindow: 60, owner: "Mai", note: "Call supplier", vendor: "Snow Co", leadTimeDays: 14, leadTimeSource: "vendor" }),
+  makeTask({ id: "4", displayTitle: "Slow Wax", inventory: 10, unitsSoldInWindow: 3, status: "ordered", reviewedAt: new Date().toISOString(), vendor: "Wax Inc" }),
   makeTask({ id: "5", displayTitle: "New Beanie", inventory: 6, windowDays: 2 }),
   makeTask({ id: "6", displayTitle: "New Gloves", inventory: 8, unitsSoldInWindow: 6, windowDays: 3 }),
 ];

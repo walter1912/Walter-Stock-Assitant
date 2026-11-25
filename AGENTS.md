@@ -52,7 +52,7 @@ Routes: `/app` inbox, `/app/task/:id` (numeric variant id), `/app/weekly-review`
 1. Page **active products only**: `products(query: "status:active")`. Draft/archived are ignored.
 2. Keep variants whose `inventoryQuantity <= threshold` (default 10).
 3. Page recent orders (last 30 days) and sum line-item qty per variant id → velocity.
-4. Product `createdAt` shortens the window for new products (see below). `vendor` is fetched for the upcoming per-vendor lead time.
+4. Product `createdAt` shortens the window for new products (see below). `vendor` is fetched for lead-time rules.
 
 **Do not** search `productVariants` with `product_status:ACTIVE,DRAFT`. That query returns empty rows even when inventory search works. Confirmed against the catalog.
 
@@ -89,7 +89,7 @@ Docs: [ShopifyQL](https://shopify.dev/docs/api/shopifyql/2026-10).
 
 On **ProductVariant**: `task_status` (`new` | `in_progress` | `reviewed` | `ordered`), `task_note`, `task_reviewed_at`, `task_owner`.
 
-On **AppInstallation**: JSON `settings` `{ threshold, leadTimeDays, safetyDays, simpleMode, contactEmail }`. Not `shopify.storage` (that is per-browser).
+On **AppInstallation**: JSON `settings` `{ threshold, leadTimeDays, safetyDays, simpleMode, contactEmail, vendorRules }`. `vendorRules` is `Record<vendor, { leadTimeDays?, safetyDays? }>` keyed by the trimmed product `vendor`; `resolveLeadTime()` in `settings.ts` picks the vendor rule or the store default (`leadTimeSource` on each task). Not `shopify.storage` (that is per-browser).
 
 MongoDB stores **OAuth sessions only**, not inbox data. Set `MONGODB_URI` (and optional `MONGODB_DB`). Local default is `mongodb://127.0.0.1:27017/walter-stock-assistant`.
 

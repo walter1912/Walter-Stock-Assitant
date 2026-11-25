@@ -1,5 +1,11 @@
 import { adminQuery as defaultAdminQuery, throwUserErrors, type AdminQueryFn } from "../utils/admin";
 
+/** Per-vendor override. A missing field falls back to the store default. */
+export interface VendorRule {
+  leadTimeDays?: number;
+  safetyDays?: number;
+}
+
 /**
  * Settings the merchant fills in once. Stored as a single app-owned metafield
  * on the app installation, so every staff member sees the same values
@@ -16,6 +22,8 @@ export interface Settings {
   simpleMode: boolean;
   /** Who to chase about restocks. Shown in the weekly review only. */
   contactEmail: string;
+  /** Lead time / buffer overrides keyed by the product's vendor (exact, trimmed). */
+  vendorRules: Record<string, VendorRule>;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -24,7 +32,39 @@ export const DEFAULT_SETTINGS: Settings = {
   safetyDays: 7,
   simpleMode: false,
   contactEmail: "",
+  vendorRules: {},
 };
+
+/** Keeps the JSON metafield small even if something writes garbage into it. */
+const MAX_VENDOR_RULES = 500;
+const MAX_VENDOR_LENGTH = 255;
+
+export type LeadTimeSource = "vendor" | "default";
+
+export interface ResolvedLeadTime {
+  leadTimeDays: number;
+  safetyDays: number;
+  source: LeadTimeSource;
+}
+
+/** Vendor rule if one is set for this vendor, otherwise the store default. */
+export function resolveLeadTime(
+  settings: Pick<Settings, "leadTimeDays" | "safetyDays" | "vendorRules">,
+  vendor: string | null | undefined,
+): ResolvedLeadTime {
+  const key = (vendor ?? "").trim();
+  const rules = settings.vendorRules ?? {};
+  const rule = key && Object.hasOwn(rules, key) ? rules[key] : undefined;
+  const hasRule =
+    rule !== undefined &&
+    (rule.leadTimeDays !== undefined || rule.safetyDays !== undefined);
+
+  return {
+    leadTimeDays: rule?.leadTimeDays ?? settings.leadTimeDays,
+    safetyDays: rule?.safetyDays ?? settings.safetyDays,
+    source: hasRule ? "vendor" : "default",
+  };
+}
 
 const SETTINGS_QUERY = `#graphql
   query StockTaskSettings {
@@ -49,12 +89,39 @@ const SETTINGS_MUTATION = `#graphql
     }
   }`;
 
+function nonNegative(value: unknown): number | undefined {
+  if (value === null || value === undefined || value === "") return undefined;
+  const n = Number(value);
+  return Number.isFinite(n) && n >= 0 ? n : undefined;
+}
+
+/** Drops blank vendors, invalid numbers and rules with nothing set. */
+export function coerceVendorRules(raw: unknown): Record<string, VendorRule> {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
+
+  const entries: [string, VendorRule][] = [];
+  for (const [rawVendor, rawRule] of Object.entries(raw)) {
+    if (entries.length >= MAX_VENDOR_RULES) break;
+    const vendor = rawVendor.trim().slice(0, MAX_VENDOR_LENGTH);
+    if (!vendor || !rawRule || typeof rawRule !== "object") continue;
+
+    const leadTimeDays = nonNegative((rawRule as VendorRule).leadTimeDays);
+    const safetyDays = nonNegative((rawRule as VendorRule).safetyDays);
+    if (leadTimeDays === undefined && safetyDays === undefined) continue;
+
+    const rule: VendorRule = {};
+    if (leadTimeDays !== undefined) rule.leadTimeDays = leadTimeDays;
+    if (safetyDays !== undefined) rule.safetyDays = safetyDays;
+    entries.push([vendor, rule]);
+  }
+  // fromEntries defines own properties, so a vendor named "__proto__" stays data.
+  return Object.fromEntries(entries);
+}
+
 function coerce(raw: unknown): Settings {
   const parsed = (raw ?? {}) as Partial<Settings>;
-  const positive = (value: unknown, fallback: number) => {
-    const n = Number(value);
-    return Number.isFinite(n) && n >= 0 ? n : fallback;
-  };
+  const positive = (value: unknown, fallback: number) =>
+    nonNegative(value) ?? fallback;
 
   return {
     threshold: positive(parsed.threshold, DEFAULT_SETTINGS.threshold),
@@ -62,6 +129,7 @@ function coerce(raw: unknown): Settings {
     safetyDays: positive(parsed.safetyDays, DEFAULT_SETTINGS.safetyDays),
     simpleMode: Boolean(parsed.simpleMode),
     contactEmail: typeof parsed.contactEmail === "string" ? parsed.contactEmail : "",
+    vendorRules: coerceVendorRules(parsed.vendorRules),
   };
 }
 
@@ -70,12 +138,12 @@ export async function fetchSettings(
 ): Promise<Settings> {
   const data = await adminQuery(SETTINGS_QUERY);
   const raw = data.currentAppInstallation?.metafield?.value;
-  if (!raw) return { ...DEFAULT_SETTINGS };
+  if (!raw) return coerce({});
 
   try {
     return coerce(JSON.parse(raw));
   } catch {
-    return { ...DEFAULT_SETTINGS };
+    return coerce({});
   }
 }
 

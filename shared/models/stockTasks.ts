@@ -7,7 +7,7 @@ import {
   type Forecast,
   type RiskLevel,
 } from "../utils/forecast";
-import type { Settings } from "./settings";
+import { resolveLeadTime, type LeadTimeSource, type Settings } from "./settings";
 
 export type TaskStatus = "new" | "in_progress" | "reviewed" | "ordered";
 
@@ -41,6 +41,13 @@ export interface StockTask {
   productStatus: string;
   /** Product creation time (ISO), used to shorten the sales window for new products. */
   productCreatedAt: string | null;
+  /** Product vendor (trimmed). Empty when the product has none. */
+  vendor: string;
+  /** Lead time and buffer actually used for this task's forecast. */
+  leadTimeDays: number;
+  safetyDays: number;
+  /** "vendor" when a vendor rule in Settings applied, otherwise "default". */
+  leadTimeSource: LeadTimeSource;
   displayTitle: string;
   sku: string;
   price: number;
@@ -262,7 +269,13 @@ export async function loadInbox(
 
 function toTask(
   variant: any,
-  product: { id?: string; title?: string; status?: string; createdAt?: string | null },
+  product: {
+    id?: string;
+    title?: string;
+    status?: string;
+    vendor?: string | null;
+    createdAt?: string | null;
+  },
   sold: Map<string, number>,
   settings: Settings,
   now: Date,
@@ -273,6 +286,8 @@ function toTask(
   const price = Number(variant.price ?? 0);
   const variantTitle = variant.title ?? "";
   const productTitle = product.title ?? "Untitled product";
+  const vendor = (product.vendor ?? "").trim();
+  const lead = resolveLeadTime(settings, vendor);
 
   return {
     variantId: variant.id,
@@ -281,6 +296,10 @@ function toTask(
     productTitle,
     productStatus: product.status ?? "ACTIVE",
     productCreatedAt: product.createdAt ?? null,
+    vendor,
+    leadTimeDays: lead.leadTimeDays,
+    safetyDays: lead.safetyDays,
+    leadTimeSource: lead.source,
     displayTitle:
       variantTitle && variantTitle !== "Default Title"
         ? `${productTitle} - ${variantTitle}`
@@ -298,8 +317,8 @@ function toTask(
       inventory,
       unitsSoldInWindow: sold.get(variant.id) ?? 0,
       windowDays: windowDaysFor(product.createdAt, now),
-      leadTimeDays: settings.leadTimeDays,
-      safetyDays: settings.safetyDays,
+      leadTimeDays: lead.leadTimeDays,
+      safetyDays: lead.safetyDays,
       price,
     }),
   };
@@ -342,16 +361,18 @@ export function applyFilters(
     status?: TaskStatus | "all";
     risk?: RiskLevel | "all";
     owner?: string;
+    vendor?: string;
     search?: string;
   },
 ): StockTask[] {
-  const { quick = "all", status = "all", risk = "all", owner, search } = options;
+  const { quick = "all", status = "all", risk = "all", owner, vendor, search } = options;
   const needle = search?.trim().toLowerCase();
 
   return tasks.filter((task) => {
     if (status !== "all" && task.status !== status) return false;
     if (risk !== "all" && task.forecast.risk !== risk) return false;
     if (owner && task.owner !== owner) return false;
+    if (vendor && task.vendor !== vendor) return false;
 
     if (needle) {
       const haystack = `${task.displayTitle} ${task.sku}`.toLowerCase();
@@ -378,6 +399,22 @@ export function applyFilters(
 
 export function ownersOf(tasks: StockTask[]): string[] {
   return [...new Set(tasks.map((task) => task.owner).filter(Boolean))].sort();
+}
+
+export function vendorsOf(tasks: StockTask[]): string[] {
+  return [...new Set(tasks.map((task) => task.vendor).filter(Boolean))].sort(
+    (a, b) => a.localeCompare(b),
+  );
+}
+
+/** "Lead time 10 + 3 buffer days · vendor Acme" or "... · store default". */
+export function formatLeadTime(
+  task: Pick<StockTask, "leadTimeDays" | "safetyDays" | "leadTimeSource" | "vendor">,
+): string {
+  const base = `Lead time ${task.leadTimeDays} + ${task.safetyDays} buffer days`;
+  return task.leadTimeSource === "vendor"
+    ? `${base} · vendor ${task.vendor}`
+    : `${base} · store default`;
 }
 
 export interface WeeklyReview {

@@ -17,6 +17,7 @@ export async function renderPage(
   path: string,
   data = appData(),
   loader?: (args: any) => unknown,
+  action: (args: any) => unknown = () => ({ ok: true }),
 ) {
   const Stub = createRoutesStub([
     {
@@ -25,7 +26,7 @@ export async function renderPage(
       loader: () => data,
       ErrorBoundary: Crash,
       children: [
-        { path, Component: Page, loader, ErrorBoundary: Crash, action: () => ({ ok: true }) },
+        { path, Component: Page, loader, ErrorBoundary: Crash, action },
       ],
     },
   ]);

@@ -56,6 +56,14 @@ export default function Help() {
         Change lead time and buffer days in Settings.
       </p>
 
+      <h3>Can I set a different lead time for each supplier?</h3>
+      <p>
+        Yes. In Settings, under Lead time by vendor, enter a lead time or buffer
+        for any vendor. The vendor is the Vendor field on the Shopify product.
+        Leave a field blank to use the store default. Each task page shows which
+        lead time was used.
+      </p>
+
       <h3>Does marking an item “Ordered” place an order with my supplier?</h3>
       <p>
         No. Ordered is a status to help your team track work. The app does not

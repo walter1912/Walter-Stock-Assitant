@@ -30,6 +30,11 @@ function toResourceLink(task) {
       days_left: formatDaysLeft(task.forecast.daysToStockout, task.forecast.isNew),
       reorder_summary: formatReorder(task.forecast),
       suggested_reorder_quantity: task.forecast.reorderQty,
+      vendor: task.vendor,
+      lead_time_days: task.leadTimeDays,
+      safety_days: task.safetyDays,
+      lead_time_source: task.leadTimeSource,
+      is_new: task.forecast.isNew,
     },
   };
 }

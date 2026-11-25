@@ -42,7 +42,12 @@
                   "sales_summary": { "type": "string", "description": "Average units sold per day" },
                   "days_left": { "type": "string", "description": "Estimated days until stockout" },
                   "reorder_summary": { "type": "string", "description": "Plain language reorder suggestion" },
-                  "suggested_reorder_quantity": { "type": "number", "description": "Units to order now" }
+                  "suggested_reorder_quantity": { "type": "number", "description": "Units to order now" },
+                  "vendor": { "type": "string", "description": "Product vendor, empty when not set" },
+                  "lead_time_days": { "type": "number", "description": "Supplier lead time used for this forecast" },
+                  "safety_days": { "type": "number", "description": "Buffer days used for this forecast" },
+                  "lead_time_source": { "type": "string", "description": "vendor when a per-vendor rule applied, default when the store default applied" },
+                  "is_new": { "type": "boolean", "description": "Product was created less than 7 days ago, so the estimate may change" }
                 }
               }
             },
@@ -91,7 +96,12 @@
                   "sales_summary": { "type": "string", "description": "Average units sold per day" },
                   "days_left": { "type": "string", "description": "Estimated days until stockout" },
                   "reorder_summary": { "type": "string", "description": "Plain language reorder suggestion" },
-                  "suggested_reorder_quantity": { "type": "number", "description": "Units to order now" }
+                  "suggested_reorder_quantity": { "type": "number", "description": "Units to order now" },
+                  "vendor": { "type": "string", "description": "Product vendor, empty when not set" },
+                  "lead_time_days": { "type": "number", "description": "Supplier lead time used for this forecast" },
+                  "safety_days": { "type": "number", "description": "Buffer days used for this forecast" },
+                  "lead_time_source": { "type": "string", "description": "vendor when a per-vendor rule applied, default when the store default applied" },
+                  "is_new": { "type": "boolean", "description": "Product was created less than 7 days ago, so the estimate may change" }
                 }
               }
             },

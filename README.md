@@ -85,6 +85,7 @@ windowDays     = clamp(days since the product was created, 1, 30)
 velocity       = units sold in the last 30 days / windowDays
 daysToStockout = stock on hand / velocity
 reorderQty     = max(0, velocity * (leadTime + safetyDays) - stock on hand)
+                 (leadTime / safetyDays come from a per-vendor rule in Settings when one is set)
 ```
 
 ## Where data is stored

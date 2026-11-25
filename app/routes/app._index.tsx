@@ -10,6 +10,7 @@ import { boundary } from "@shopify/shopify-app-react-router/server";
 import {
   applyFilters,
   ownersOf,
+  vendorsOf,
   saveTask,
   topRevenueAtRisk,
   STATUS_LABELS,
@@ -75,10 +76,12 @@ export default function InboxPage() {
   const [statusFilter, setStatusFilter] = useState<TaskStatus | "all">("all");
   const [riskFilter, setRiskFilter] = useState<RiskLevel | "all">("all");
   const [ownerFilter, setOwnerFilter] = useState("");
+  const [vendorFilter, setVendorFilter] = useState("");
   const [search, setSearch] = useState("");
 
   const tasks = inbox.tasks;
   const owners = useMemo(() => ownersOf(tasks), [tasks]);
+  const vendors = useMemo(() => vendorsOf(tasks), [tasks]);
   const topAtRisk = useMemo(() => topRevenueAtRisk(tasks), [tasks]);
   const visible = useMemo(
     () =>
@@ -87,9 +90,10 @@ export default function InboxPage() {
         status: statusFilter,
         risk: riskFilter,
         owner: ownerFilter || undefined,
+        vendor: vendorFilter || undefined,
         search,
       }),
-    [tasks, quick, statusFilter, riskFilter, ownerFilter, search],
+    [tasks, quick, statusFilter, riskFilter, ownerFilter, vendorFilter, search],
   );
 
   const simple = settings.simpleMode;
@@ -199,7 +203,7 @@ export default function InboxPage() {
             ))}
           </s-stack>
 
-          <s-grid gridTemplateColumns="1fr 1fr 1fr 1fr" gap="base">
+          <s-grid gridTemplateColumns="1fr 1fr 1fr 1fr 1fr" gap="base">
             <s-search-field
               label="Search"
               labelAccessibilityVisibility="visible"
@@ -245,6 +249,19 @@ export default function InboxPage() {
             >
               <s-option value="">Anyone</s-option>
               {owners.map((value) => (
+                <s-option key={value} value={value}>
+                  {value}
+                </s-option>
+              ))}
+            </s-select>
+            <s-select
+              label="Vendor"
+              labelAccessibilityVisibility="visible"
+              value={vendorFilter}
+              onChange={(event) => setVendorFilter(event.currentTarget.value)}
+            >
+              <s-option value="">Any vendor</s-option>
+              {vendors.map((value) => (
                 <s-option key={value} value={value}>
                   {value}
                 </s-option>

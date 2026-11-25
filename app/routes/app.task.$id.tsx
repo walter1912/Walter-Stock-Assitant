@@ -12,6 +12,7 @@ import {
   STATUS_LABELS,
   STATUS_TONES,
   TASK_STATUSES,
+  formatLeadTime,
   nowForMetafield,
   saveTask,
   type TaskStatus,
@@ -152,6 +153,7 @@ export default function TaskPage() {
             <s-text color="subdued">{NEW_ESTIMATE_LABEL}.</s-text>
           )}
           <s-paragraph>{formatReorder(forecast)}.</s-paragraph>
+          <s-text color="subdued">{formatLeadTime(task)}</s-text>
           {task.sku && <s-text color="subdued">SKU {task.sku}</s-text>}
           {task.productId && (
             <s-link href={productAdminUrl(task.productId)}>

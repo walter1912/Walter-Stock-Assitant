@@ -18,7 +18,7 @@ Status **Ordered** chỉ là cờ workflow. App **không** tạo đơn Shopify (
 Tóm tắt tuần: đã review, đã đánh dấu ordered, việc khẩn chưa đụng tới.
 
 **Settings**  
-Ngưỡng low stock, lead time nhà cung cấp (ngày), buffer (ngày), Simple mode, email liên hệ (chỉ hiện ở weekly review).
+Ngưỡng low stock, lead time nhà cung cấp (ngày), buffer (ngày), Simple mode, email liên hệ (chỉ hiện ở weekly review). Lead time / buffer riêng theo vendor (`vendorRules`, để trống = dùng mặc định).
 
 **Sidekick**  
 Hai tool đọc inbox (`list_stock_tasks`, `get_stock_task`). Không sửa task từ Sidekick.
